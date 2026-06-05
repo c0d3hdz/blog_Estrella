@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Principios Eléctricos — Señales Analógicas vs Digitales</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --border: #1e1e2e;
+    --accent: #00e5ff;
+    --accent2: #ff4081;
+    --text: #e0e0f0;
+    --muted: #6b6b8a;
+    --analog: #ff6b35;
+    --digital: #00e5ff;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+
+  /* ─── GRID OVERLAY ─── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ─── HEADER ─── */
+  header {
+    position: relative;
+    z-index: 10;
+    padding: 3rem 2rem 2rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+  }
+
+  .blog-label {
+    font-family: 'Space Mono', monospace;
+    font-size: .7rem;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    opacity: .8;
+  }
+
+  h1.blog-title {
+    font-size: clamp(1.8rem, 5vw, 3.5rem);
+    font-weight: 800;
+    line-height: 1.1;
+    background: linear-gradient(120deg, var(--text) 40%, var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .blog-subtitle {
+    color: var(--muted);
+    font-size: .95rem;
+    max-width: 560px;
+    margin-top: .4rem;
+  }
+
+  .author-bar {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .author-avatar {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: .9rem; font-weight: 700; color: #000;
+    flex-shrink: 0;
+  }
+
+  .author-info small {
+    display: block;
+    font-family: 'Space Mono', monospace;
+    font-size: .65rem;
+    color: var(--muted);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+
+  .author-info strong {
+    font-size: .9rem;
+    color: var(--accent);
+  }
+
+  /* ─── THEME TOGGLE ─── */
+  .controls {
+    position: fixed;
+    top: 1.2rem; right: 1.5rem;
+    z-index: 100;
+    display: flex; gap: .6rem;
+  }
+
+  .btn-toggle {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: .45rem 1rem;
+    border-radius: 99px;
+    cursor: pointer;
+    font-family: 'Space Mono', monospace;
+    font-size: .7rem;
+    letter-spacing: .05em;
+    transition: border-color .2s, color .2s;
+  }
+
+  .btn-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ─── MAIN LAYOUT ─── */
+  main {
+    position: relative;
+    z-index: 5;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 6rem;
+  }
+
+  /* ─── PROGRESS BAR ─── */
+  #progress-bar {
+    position: fixed;
+    top: 0; left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    width: 0%;
+    z-index: 200;
+    transition: width .1s linear;
+  }
+
+  /* ─── SECTIONS ─── */
+  .section {
+    padding: 2.2rem 0 1.5rem;
+    border-bottom: 1px solid var(--border);
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity .6s ease, transform .6s ease;
+  }
+
+  .section.visible { opacity: 1; transform: none; }
+
+  .section-num {
+    font-family: 'Space Mono', monospace;
+    font-size: .65rem;
+    color: var(--accent);
+    letter-spacing: .2em;
+    margin-bottom: .4rem;
+  }
+
+  .section h2 {
+    font-size: 1.35rem;
+    font-weight: 800;
+    margin-bottom: .9rem;
+    color: var(--text);
+  }
+
+  .section p {
+    color: #b0b0c8;
+    font-size: .97rem;
+    margin-bottom: .7rem;
+  }
+
+  /* ─── EXAMPLE BOXES ─── */
+  .example-box {
+    border-left: 3px solid var(--accent);
+    background: rgba(0,229,255,.04);
+    padding: .8rem 1.1rem;
+    border-radius: 0 8px 8px 0;
+    font-family: 'Space Mono', monospace;
+    font-size: .8rem;
+    color: var(--accent);
+    margin: .8rem 0;
+  }
+
+  .example-box.analog { border-color: var(--analog); color: var(--analog); background: rgba(255,107,53,.04); }
+
+  /* ─── ADVANTAGES LIST ─── */
+  .tag-list {
+    display: flex; flex-wrap: wrap; gap: .5rem;
+    margin-top: .8rem;
+  }
+
+  .tag {
+    background: rgba(0,229,255,.08);
+    border: 1px solid rgba(0,229,255,.2);
+    color: var(--accent);
+    padding: .3rem .8rem;
+    border-radius: 99px;
+    font-size: .78rem;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .tag.neg {
+    background: rgba(255,64,129,.08);
+    border-color: rgba(255,64,129,.2);
+    color: var(--accent2);
+  }
+
+  /* ─── ADC STEPS ─── */
+  .steps {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+
+  .step {
+    display: flex; gap: 1rem; align-items: flex-start;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.2rem;
+    transition: border-color .2s;
+  }
+
+  .step:hover { border-color: var(--accent); }
+
+  .step-icon {
+    width: 36px; height: 36px; flex-shrink: 0;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: .85rem; color: #000;
+  }
+
+  .step-content h4 { font-size: .9rem; margin-bottom: .25rem; }
+  .step-content p { font-size: .82rem; color: var(--muted); margin: 0; }
+
+  /* ─── COMPARISON TABLE ─── */
+  .compare-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 1rem;
+    font-size: .85rem;
+  }
+
+  .compare-table th {
+    padding: .7rem 1rem;
+    text-align: left;
+    font-family: 'Space Mono', monospace;
+    font-size: .7rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+
+  .compare-table th:nth-child(2) { color: var(--analog); }
+  .compare-table th:nth-child(3) { color: var(--digital); }
+
+  .compare-table td {
+    padding: .65rem 1rem;
+    border-top: 1px solid var(--border);
+    color: #b0b0c8;
+  }
+
+  .compare-table tr:hover td { background: rgba(255,255,255,.02); }
+
+  /* ─── OSCILLOSCOPE VISUALIZATION ─── */
+  .oscilloscope {
+    background: #050a05;
+    border: 1px solid #1a2e1a;
+    border-radius: 12px;
+    padding: 1.2rem;
+    margin: 1.2rem 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .oscilloscope::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, rgba(0,255,80,.04) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .osc-label {
+    font-family: 'Space Mono', monospace;
+    font-size: .6rem;
+    color: #3a6e3a;
+    letter-spacing: .15em;
+    margin-bottom: .5rem;
+  }
+
+  canvas.osc-canvas {
+    width: 100%;
+    height: 120px;
+    display: block;
+  }
+
+  /* ─── CONCLUSION ─── */
+  .conclusion {
+    background: linear-gradient(135deg, rgba(0,229,255,.07), rgba(255,64,129,.07));
+    border: 1px solid rgba(0,229,255,.15);
+    border-radius: 16px;
+    padding: 2rem;
+    margin-top: 2.5rem;
+    text-align: center;
+  }
+
+  .conclusion h3 {
+    font-size: 1.2rem;
+    margin-bottom: .8rem;
+    background: linear-gradient(90deg, var(--analog), var(--digital));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .conclusion p { color: var(--muted); font-size: .92rem; }
+
+  /* ─── LIGHT THEME ─── */
+  body.light {
+    --bg: #f4f4f8;
+    --surface: #ffffff;
+    --border: #dde0ea;
+    --text: #1a1a2e;
+    --muted: #7070a0;
+  }
+
+  body.light::before {
+    background-image:
+      linear-gradient(rgba(0,100,180,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,100,180,.04) 1px, transparent 1px);
+  }
+
+  /* ─── RESPONSIVE ─── */
+  @media(max-width:600px) {
+    header { padding: 2rem 1rem 1.5rem; }
+    main { padding: 1.5rem 1rem 4rem; }
+  }
+</style>
+</head>
+<body>
+
+<div id="progress-bar"></div>
+
+<div class="controls">
+  <button class="btn-toggle" id="themeBtn" onclick="toggleTheme()">☀ Tema</button>
+</div>
+
+<header>
+  <span class="blog-label">Blog · Principios Eléctricos</span>
+  <h1 class="blog-title">Señales Analógicas<br>vs Señales Digitales</h1>
+  <p class="blog-subtitle">Aprende cómo funciona la conversión entre el dominio continuo y el dominio discreto, y por qué la electrónica moderna depende de ambos mundos.</p>
+  <div class="author-bar">
+    <div class="author-avatar">EI</div>
+    <div class="author-info">
+      <small>Autor</small>
+      <strong>Estrella Itzel Cruz Guzmán</strong>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- 1 -->
+  <div class="section">
+    <div class="section-num">// 01</div>
+    <h2>¿Qué es una señal digital?</h2>
+    <p>Una señal digital representa la variación de una magnitud física mediante <strong>valores discretos en el tiempo</strong>. En lugar de cambiar de forma fluida, la señal salta entre niveles predeterminados. En los sistemas informáticos modernos, esos niveles suelen corresponder a valores binarios: 0 y 1.</p>
+    <div class="example-box">Ejemplo: un voltaje que cambia únicamente entre 0 V y 5 V es una señal digital típica.</div>
+  </div>
+
+  <!-- 2 -->
+  <div class="section">
+    <div class="section-num">// 02</div>
+    <h2>¿Qué es una señal analógica?</h2>
+    <p>Una señal analógica presenta una <strong>variación continua</strong> a lo largo del tiempo. Puede tomar infinitos valores dentro de un rango determinado y refleja fielmente las variaciones del fenómeno físico que mide.</p>
+    <div class="example-box analog">Ejemplo: las ondas sonoras de la voz o los cambios de temperatura son señales analógicas reales.</div>
+  </div>
+
+  <!-- OSCILOSCOPE VISUAL -->
+  <div class="oscilloscope">
+    <div class="osc-label">▶ VISUALIZACIÓN EN TIEMPO REAL</div>
+    <canvas id="oscCanvas" class="osc-canvas" width="800" height="120"></canvas>
+  </div>
+
+  <!-- 3 -->
+  <div class="section">
+    <div class="section-num">// 03</div>
+    <h2>Valores de las señales</h2>
+    <table class="compare-table">
+      <thead>
+        <tr>
+          <th>Característica</th>
+          <th>Analógica</th>
+          <th>Digital</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Tipo de valores</td><td>Infinitos y continuos</td><td>Discretos y finitos</td></tr>
+        <tr><td>Ejemplo de voltaje</td><td>1.5 V, 1.51 V, 1.512 V…</td><td>0 V (Low) / 3.3–5 V (High)</td></tr>
+        <tr><td>Representación</td><td>Onda suave</td><td>Pulsos cuadrados (0 y 1)</td></tr>
+        <tr><td>Sensibilidad al ruido</td><td>Alta</td><td>Baja</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 4 -->
+  <div class="section">
+    <div class="section-num">// 04</div>
+    <h2>Ventajas de la señal digital</h2>
+    <div class="tag-list">
+      <span class="tag">✓ Inmunidad al ruido</span>
+      <span class="tag">✓ Fácil almacenamiento</span>
+      <span class="tag">✓ Reproducción exacta</span>
+      <span class="tag">✓ Procesamiento computacional</span>
+    </div>
+    <p style="margin-top:1rem;">La inmunidad al ruido es su mayor ventaja: mientras que una pequeña interferencia deforma la onda analógica, la señal digital sólo necesita distinguir entre dos niveles, haciéndola mucho más robusta.</p>
+  </div>
+
+  <!-- 5 -->
+  <div class="section">
+    <div class="section-num">// 05</div>
+    <h2>Desventajas de la señal digital</h2>
+    <div class="tag-list">
+      <span class="tag neg">✗ Mayor ancho de banda</span>
+      <span class="tag neg">✗ Pérdida por muestreo</span>
+    </div>
+    <p style="margin-top:1rem;">Si la frecuencia de muestreo no es suficiente (ver Teorema de Nyquist), se pierde información entre muestras, produciendo artefactos o distorsión en la señal reconstruida.</p>
+  </div>
+
+  <!-- 6 -->
+  <div class="section">
+    <div class="section-num">// 06</div>
+    <h2>Proceso de conversión analógica a digital (ADC)</h2>
+    <p>El proceso consta de tres pasos fundamentales:</p>
+    <div class="steps">
+      <div class="step">
+        <div class="step-icon">1</div>
+        <div class="step-content">
+          <h4>Muestreo (Sampling)</h4>
+          <p>Se toman medidas de la amplitud en intervalos regulares de tiempo.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-icon">2</div>
+        <div class="step-content">
+          <h4>Cuantificación (Quantization)</h4>
+          <p>Cada muestra se asigna al valor discreto más cercano dentro de una escala.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-icon">3</div>
+        <div class="step-content">
+          <h4>Codificación (Encoding)</h4>
+          <p>Los valores cuantificados se traducen a código binario (0s y 1s).</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7 -->
+  <div class="section">
+    <div class="section-num">// 07</div>
+    <h2>Ejemplo práctico de ADC</h2>
+    <p>Imagina que hablas por un micrófono. Las ondas de sonido generan un voltaje continuo en forma de onda. Un convertidor analógico-digital toma "fotos" del voltaje miles de veces por segundo.</p>
+    <p>Luego redondea esos valores al número más cercano y los convierte a ceros y unos, por ejemplo <code style="background:rgba(0,229,255,.1);color:var(--accent);padding:.1rem .4rem;border-radius:4px;font-family:'Space Mono',monospace">10110</code>, que se guarda en tu computadora como un archivo <strong>.wav</strong> o <strong>.mp3</strong>.</p>
+  </div>
+
+  <!-- 8 -->
+  <div class="section">
+    <div class="section-num">// 08</div>
+    <h2>¿Qué es un Flash Converter?</h2>
+    <p>Un convertidor Flash usa una <strong>red divisora de voltaje con muchos comparadores</strong>. Todos leen la entrada analógica al mismo tiempo, por lo que la conversión es casi instantánea.</p>
+    <p>Es el ADC más rápido y se utiliza en aplicaciones de alta velocidad como <em>radar</em> y <em>telecomunicaciones</em>.</p>
+    <div class="example-box">Velocidad: conversión en un solo ciclo de reloj · Costo: mayor cantidad de componentes.</div>
+  </div>
+
+  <!-- 9 -->
+  <div class="section">
+    <div class="section-num">// 09</div>
+    <h2>Conversión digital a analógica (DAC)</h2>
+    <p>El Convertidor Digital-Analógico toma una <strong>palabra digital</strong> y la convierte en un voltaje continuo. Esto se logra con interruptores electrónicos y redes de resistencias, como el modelo <strong>R-2R</strong>.</p>
+    <p>Cuando reproduces música en tu teléfono, el chip DAC recibe bloques de bits y genera pequeñas variaciones de voltaje que hacen vibrar el altavoz.</p>
+  </div>
+
+  <!-- 10 -->
+  <div class="section">
+    <div class="section-num">// 10</div>
+    <h2>Esquema DAC en escalera R-2R</h2>
+    <p>Un DAC de red en escalera R-2R usa múltiples entradas digitales (bits D0 a D7) para controlar interruptores. Estos desvían corriente a través de resistencias, sumando voltajes para crear una salida analógica escalonada.</p>
+    <p>Este voltaje escalonado se <strong>filtra y suaviza</strong> para producir una señal continua lista para los altavoces o actuadores del mundo real.</p>
+    <div class="example-box">D7 (MSB) → mayor peso → mayor voltaje · D0 (LSB) → menor peso → menor voltaje</div>
+  </div>
+
+  <!-- CONCLUSION -->
+  <div class="conclusion">
+    <h3>Conclusión</h3>
+    <p>La electrónica moderna <strong>procesa en digital</strong> por eficiencia y robustez, pero la interfaz con nuestros sentidos debe <strong>volver al dominio analógico</strong> porque nuestro mundo real es continuo. ADC y DAC son el puente entre ambos universos.</p>
+  </div>
+
+</main>
+
+<script>
+  // ─── PROGRESS BAR ───
+  const bar = document.getElementById('progress-bar');
+  window.addEventListener('scroll', () => {
+    const h = document.documentElement;
+    const pct = (window.scrollY / (h.scrollHeight - h.clientHeight)) * 100;
+    bar.style.width = pct + '%';
+  });
+
+  // ─── INTERSECTION OBSERVER ───
+  const sections = document.querySelectorAll('.section');
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.1 });
+  sections.forEach(s => io.observe(s));
+
+  // ─── THEME TOGGLE ───
+  function toggleTheme() {
+    document.body.classList.toggle('light');
+  }
+
+  // ─── OSCILLOSCOPE CANVAS ───
+  const canvas = document.getElementById('oscCanvas');
+  const ctx = canvas.getContext('2d');
+  let t = 0;
+  let showDigital = false;
+
+  // Toggle wave type every 4s
+  setInterval(() => { showDigital = !showDigital; }, 4000);
+
+  function drawOsc() {
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    // Grid lines
+    ctx.strokeStyle = 'rgba(0,255,80,.08)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < W; x += 40) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+    for (let y = 0; y < H; y += 30) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+
+    // Center line
+    ctx.strokeStyle = 'rgba(0,255,80,.15)';
+    ctx.beginPath(); ctx.moveTo(0, H/2); ctx.lineTo(W, H/2); ctx.stroke();
+
+    // Signal
+    ctx.beginPath();
+    ctx.lineWidth = 2;
+
+    if (!showDigital) {
+      // Analog sine
+      ctx.strokeStyle = '#ff6b35';
+      for (let x = 0; x < W; x++) {
+        const y = H/2 - Math.sin((x / W) * Math.PI * 6 + t) * (H * .38);
+        x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      // Label
+      ctx.fillStyle = 'rgba(255,107,53,.7)';
+      ctx.font = '500 11px Space Mono, monospace';
+      ctx.fillText('ANALÓGICA', 10, 18);
+    } else {
+      // Digital square wave
+      ctx.strokeStyle = '#00e5ff';
+      const segments = 12;
+      const segW = W / segments;
+      let prev = null;
+      for (let i = 0; i <= segments; i++) {
+        const x = i * segW;
+        const high = Math.sin(i * 1.5 + t * .5) > 0;
+        const y = high ? H * .2 : H * .8;
+        if (prev === null) { ctx.moveTo(x, y); }
+        else {
+          if ((prev.high !== high)) {
+            ctx.lineTo(prev.x + segW, prev.y);
+            ctx.lineTo(prev.x + segW, y);
+          }
+          ctx.lineTo(x, y);
+        }
+        prev = { x, y, high };
+      }
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(0,229,255,.7)';
+      ctx.font = '500 11px Space Mono, monospace';
+      ctx.fillText('DIGITAL', 10, 18);
+    }
+
+    t += 0.03;
+    requestAnimationFrame(drawOsc);
+  }
+
+  drawOsc();
+</script>
+</body>
+</html>
